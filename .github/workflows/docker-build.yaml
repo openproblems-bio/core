@@ -25,6 +25,7 @@ jobs:
 
     outputs:
       component_matrix: ${{ steps.ns_list.outputs.output_matrix }}
+      spatial_matrix: ${{ steps.ns_list_spatial.outputs.output_matrix }}
 
     steps:
       - uses: actions/checkout@v7
@@ -40,11 +41,21 @@ jobs:
 
       - uses: viash-io/viash-actions/setup@v6
 
+      # The `_spatial` images are built FROM their base image, so they are listed
+      # separately and built after the base images (see `build_spatial`).
       - id: ns_list
         uses: viash-io/viash-actions/ns-list@v6
         with:
           engine: docker
           format: json
+          query: '^(?!.*_spatial$)'
+
+      - id: ns_list_spatial
+        uses: viash-io/viash-actions/ns-list@v6
+        with:
+          engine: docker
+          format: json
+          query: '_spatial$'
 
   # phase 2
   build:
@@ -61,7 +72,7 @@ jobs:
       matrix:
         component: ${{ fromJson(needs.list.outputs.component_matrix) }}
 
-    steps:
+    steps: &build_steps
       # Remove unnecessary files to free up space.
       - uses: data-intuitive/reclaim-the-bytes@v2
 
@@ -132,3 +143,27 @@ jobs:
           else
             echo "Image ID does not match expected format, skipping major.minor tagging."
           fi
+
+  # phase 3
+  # The `_spatial` images are built FROM the major tag of their base image
+  # (`openproblems/base_python:1` etc.), so they wait for `build` to push it.
+  # On a pull request nothing is pushed, so they build on the base image that is
+  # already published on Docker Hub, not on the one this pull request changes.
+  build_spatial:
+    needs: [list, build]
+    # also run when a base image failed: its `_spatial` image then builds on the
+    # published base image, and the other `_spatial` images aren't held back
+    if: ${{ !cancelled() && needs.list.result == 'success' }}
+
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      packages: write
+
+    strategy:
+      fail-fast: false
+      matrix:
+        component: ${{ fromJson(needs.list.outputs.spatial_matrix) }}
+
+    steps: *build_steps

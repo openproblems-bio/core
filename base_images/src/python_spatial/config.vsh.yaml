@@ -1,0 +1,16 @@
+name: base_python_spatial
+description: |
+  `base_python` plus SpatialData.
+
+  Built on `openproblems/base_python`, so the two images share their layers. It
+  adds `spatialdata` and its dependencies (pyarrow, dask, xarray, geopandas,
+  ome-zarr, ...), about 540 MB, which is why it is a separate image.
+test_resources:
+  - type: python_script
+    path: test_spatialdata.py
+  - type: python_script
+    path: ../python/test_anndata.py
+engines:
+  - type: docker
+    image: openproblems/base_python:1
+    __merge__: /src/setup_spatial.yaml

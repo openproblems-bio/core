@@ -1,0 +1,20 @@
+name: base_pytorch_nvidia_spatial
+description: |
+  `base_pytorch_nvidia` plus SpatialData.
+
+  Built on `openproblems/base_pytorch_nvidia`, so the two images share their
+  layers. It adds `spatialdata` and its dependencies (pyarrow, dask, xarray,
+  geopandas, ome-zarr, ...), which is why it is a separate image.
+test_resources:
+  - type: python_script
+    path: ../python_spatial/test_spatialdata.py
+  - type: python_script
+    path: ../pytorch_nvidia/test_pytorch.py
+  - type: python_script
+    path: ../pytorch_nvidia/test_cmake.py
+  - type: python_script
+    path: ../python/test_anndata.py
+engines:
+  - type: docker
+    image: openproblems/base_pytorch_nvidia:1
+    __merge__: /src/setup_spatial.yaml
