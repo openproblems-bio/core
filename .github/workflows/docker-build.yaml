@@ -151,6 +151,9 @@ jobs:
   # already published on Docker Hub, not on the one this pull request changes.
   build_spatial:
     needs: [list, build]
+    # also run when a base image failed: its `_spatial` image then builds on the
+    # published base image, and the other `_spatial` images aren't held back
+    if: ${{ !cancelled() && needs.list.result == 'success' }}
 
     runs-on: ubuntu-latest
 
