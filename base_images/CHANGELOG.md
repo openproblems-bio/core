@@ -1,3 +1,24 @@
+# OpenProblems Base Images v1.4.0
+
+## NEW FUNCTIONALITY
+
+* Add `base_python_spatial`, `base_pytorch_nvidia_spatial` and `base_tensorflow_nvidia_spatial`:
+  the base image plus SpatialData (`spatialdata~=0.8.0`). Each is built `FROM` the major tag of
+  its base image, so the two share their layers. SpatialData is not added to the base images
+  themselves because most components don't need it and it is big: it adds 410-560 MB per image,
+  mostly pyarrow and the geo libraries (pyogrio, pyproj). It also downgrades `python-dateutil`
+  from 4.0 to 2.9 (via botocore), and in `base_pytorch_nvidia_spatial` it upgrades NumPy from
+  2.1 to 2.3.
+
+* CI: build the `_spatial` images in a second stage, after their base images are pushed. On a
+  pull request nothing is pushed, so they build on the base image already on Docker Hub.
+
+## TESTING
+
+* `_spatial` images: write a SpatialData object with an image, labels, points, shapes and a
+  table to zarr, read it back and check every element, its transformation and that the store is
+  zarr v3. Each `_spatial` image also runs its base image's tests.
+
 # OpenProblems Base Images v1.3.0
 
 ## MAJOR CHANGES

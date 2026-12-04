@@ -1,0 +1,6 @@
+# The packages the `_spatial` variants add on top of their base image, merged
+# into each variant's docker engine with `__merge__: /src/setup_spatial.yaml`.
+setup:
+  - type: python
+    packages:
+      - spatialdata~=0.8.0
