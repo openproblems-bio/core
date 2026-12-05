@@ -184,3 +184,78 @@ def test_render_task_graph_edge_types():
     assert "  file_c-.-comp_x" in result
     assert "  comp_x-->file_b" in result
     assert "  comp_x-.->file_c" in result
+
+
+def _with_readme(task_metadata, readme):
+    proj_conf = dict(task_metadata["proj_conf"])
+    proj_conf["info"] = {**(proj_conf.get("info") or {}), "readme": readme}
+    return {**task_metadata, "proj_conf": proj_conf}
+
+
+def test_render_task_readme_qmd_readme_slots(task_metadata):
+    from openproblems.project import render_task_readme_qmd
+
+    result = render_task_readme_qmd(
+        _with_readme(
+            task_metadata,
+            {
+                "before_description": "SLOT_BEFORE_DESCRIPTION",
+                "after_description": "SLOT_AFTER_DESCRIPTION",
+                "before_api": "SLOT_BEFORE_API",
+                "after_api": "SLOT_AFTER_API",
+            },
+        )
+    )
+
+    positions = [
+        result.index(marker)
+        for marker in [
+            "SLOT_BEFORE_DESCRIPTION",
+            "## Description",
+            "SLOT_AFTER_DESCRIPTION",
+            "## Authors & contributors",
+            "SLOT_BEFORE_API",
+            "## API",
+            "## File format: Training data",
+            "SLOT_AFTER_API",
+        ]
+    ]
+    assert positions == sorted(positions)
+
+
+def test_render_task_readme_qmd_readme_string_goes_before_api(task_metadata):
+    from openproblems.project import render_task_readme_qmd
+
+    result = render_task_readme_qmd(_with_readme(task_metadata, "## Installation\n"))
+
+    assert "## Installation\n\n## API" in result
+
+
+def test_render_task_readme_qmd_readme_without_slots(task_metadata):
+    from openproblems.project import render_task_readme_qmd
+
+    assert render_task_readme_qmd(_with_readme(task_metadata, None)) == (
+        render_task_readme_qmd(task_metadata)
+    )
+
+
+def test_render_task_readme_qmd_readme_unknown_slot(task_metadata):
+    from openproblems.project import render_task_readme_qmd
+
+    with pytest.raises(ValueError, match="before_descripton"):
+        render_task_readme_qmd(
+            _with_readme(task_metadata, {"before_descripton": "typo"})
+        )
+
+
+def test_render_task_readme_qmd_readme_slot_cites_doi(task_metadata):
+    from openproblems.project import render_task_readme_qmd
+    from openproblems.project.docs._citations import cite
+
+    doi = "10.1371/journal.pcbi.1006245"
+    result = render_task_readme_qmd(
+        _with_readme(task_metadata, {"after_api": f"Please cite [{doi}]."})
+    )
+
+    assert f"Please cite {cite([doi])}." in result
+    assert "references:" in result.split("---")[1]

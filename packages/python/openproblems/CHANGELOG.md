@@ -21,6 +21,9 @@
     citations in the description (`[10.1038/s41592-021-01336-8]`, or several separated by
     `;`) are resolved through doi.org and rendered by citeproc as author-year citations
     with a reference list, the same way the website renders them.
+    Extra markdown can be added through `info.readme` in the task's `_viash.yaml`, either as a
+    string (inserted before the API section) or as a map placing it `before_description`,
+    `after_description`, `before_api` or `after_api`.
   - `render_component_spec`: Render a component specification as a Markdown section.
   - `render_file_format`: Render a file format specification as a Markdown section.
 
