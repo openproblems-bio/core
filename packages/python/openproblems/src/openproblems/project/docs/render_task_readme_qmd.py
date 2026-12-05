@@ -6,11 +6,28 @@ import yaml
 
 from . import _citations
 
+README_SLOTS = ("before_description", "after_description", "before_api", "after_api")
+
 
 def render_task_readme_qmd(
     task_metadata: dict | str, add_instructions: bool = False
 ) -> str:
     """Render the ``README.qmd`` for a task.
+
+    Extra markdown can be added to the README through ``info.readme`` in the
+    task's ``_viash.yaml``. Either a string, which is inserted right before the
+    API section, or a map from one of the slots in :data:`README_SLOTS` to the
+    markdown to insert there:
+
+    .. code-block:: yaml
+
+        info:
+          readme:
+            before_description: |
+              Leaderboard: https://example.org/leaderboard
+            before_api: |
+              ## Installation
+              ...
 
     Args:
         task_metadata: Either a path to the task/API directory or a metadata
@@ -29,12 +46,19 @@ def render_task_readme_qmd(
     proj_conf = task_metadata["proj_conf"]
     summary = (proj_conf.get("summary") or "").strip()
     description = (proj_conf.get("description") or "").strip()
+    slots = _read_readme_slots(proj_conf)
 
     references = [
         _citations.csl_reference(doi)
-        for doi in _citations.find_doi_citations(description)
+        for doi in _citations.find_doi_citations(
+            "\n\n".join([description, *slots.values()])
+        )
     ]
     description = _citations.rewrite_doi_citations(description)
+    slots = {key: _citations.rewrite_doi_citations(val) for key, val in slots.items()}
+
+    def slot(key: str) -> list[str]:
+        return [slots[key], ""] if key in slots else []
 
     front_matter = _render_front_matter(proj_conf, references)
     badges_str = _render_badges(proj_conf)
@@ -67,12 +91,15 @@ def render_task_readme_qmd(
         lines += [instructions, ""]
 
     lines += [
+        *slot("before_description"),
         "## Description",
         "",
         description,
         "",
+        *slot("after_description"),
         authors_str,
         "",
+        *slot("before_api"),
         "## API",
         "",
         task_graph,
@@ -80,11 +107,41 @@ def render_task_readme_qmd(
         "\n\n".join(task_api_parts),
     ]
 
+    if "after_api" in slots:
+        lines += ["", slots["after_api"]]
+
     if references:
         # citeproc appends the reference list at the end of the document
         lines += ["", "## References"]
 
     return "\n".join(lines)
+
+
+def _read_readme_slots(proj_conf: dict) -> dict[str, str]:
+    """The non-empty slots of ``info.readme``, a string meaning ``before_api``."""
+    readme = (proj_conf.get("info") or {}).get("readme")
+    if readme is None:
+        return {}
+    if isinstance(readme, str):
+        readme = {"before_api": readme}
+    if not isinstance(readme, dict):
+        raise ValueError(
+            f"`info.readme` should be a string or a map, got {type(readme).__name__}"
+        )
+    unknown = [key for key in readme if key not in README_SLOTS]
+    if unknown:
+        raise ValueError(
+            f"Unknown slot(s) in `info.readme`: {', '.join(unknown)}. "
+            f"Expected one of: {', '.join(README_SLOTS)}"
+        )
+    slots = {}
+    for key in README_SLOTS:
+        value = readme.get(key)
+        if value is not None and not isinstance(value, str):
+            raise ValueError(f"`info.readme.{key}` should be a string")
+        if value and value.strip():
+            slots[key] = value.strip()
+    return slots
 
 
 def _render_front_matter(proj_conf: dict, references: list[dict]) -> str:
