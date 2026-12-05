@@ -155,3 +155,32 @@ def test_render_component_spec_non_file_arguments(task_metadata):
     assert "`--seed`" in result
     assert "The seed for determining the train/test split" in result
     assert "Default: `1`" in result
+
+
+def test_render_task_graph_edge_types():
+    import networkx as nx
+
+    from openproblems.project.docs.render_task_readme_qmd import _render_task_graph
+
+    G = nx.DiGraph()
+    G.add_node("file_a", label="A")
+    G.add_node("comp_x", label="X", is_comp=True)
+    G.add_node("file_b", label="B")
+    G.add_node("file_c", label="C")
+    G.add_edge("file_a", "comp_x", from_to="file_to_comp", required=True)
+    G.add_edge("file_c", "comp_x", from_to="file_to_comp", required=False)
+    G.add_edge("comp_x", "file_b", from_to="comp_to_file", required=True)
+    G.add_edge("comp_x", "file_c", from_to="comp_to_file", required=False)
+
+    result = _render_task_graph(
+        {
+            "task_graph": G,
+            "task_graph_order": ["file_a", "comp_x", "file_b", "file_c"],
+            "proj_conf": {},
+        }
+    )
+
+    assert "  file_a---comp_x" in result
+    assert "  file_c-.-comp_x" in result
+    assert "  comp_x-->file_b" in result
+    assert "  comp_x-.->file_c" in result
