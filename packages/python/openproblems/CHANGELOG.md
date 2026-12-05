@@ -44,6 +44,10 @@
   Tasks with more than one raw dataset no longer strand all but the first at the end of the README,
   and a component is never documented before the files it consumes.
 
+* `render_task_readme_qmd`: Draw an optional output of a component as a `-.->` edge in the task graph.
+  It was written as `.->`, which mermaid does not know, so the API diagram of any task with an
+  optional output failed to render on GitHub (`Parse error ... got '1'`).
+
 * `render_component_spec`: Include non-file arguments (e.g. `--seed`) in the arguments table,
   and fall back to an argument's `description` when it has no `summary`.
 

@@ -186,7 +186,7 @@ def _render_task_graph(task_metadata: dict) -> str:
         if from_to == "file_to_comp":
             edge_type = "---" if required else "-.-"
         else:
-            edge_type = "-->" if required else ".->"
+            edge_type = "-->" if required else "-.->"
         edge_lines.append(f"  {clean_id(from_node)}{edge_type}{clean_id(to_node)}")
 
     return "\n".join(
